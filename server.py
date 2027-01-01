@@ -34,6 +34,7 @@ STATIC_ROUTES = {
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/data.js": ("data.js", "application/javascript; charset=utf-8"),
+    "/scan_data.js": ("scan_data.js", "application/javascript; charset=utf-8"),
 }
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
