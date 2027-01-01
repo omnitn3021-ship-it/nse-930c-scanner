@@ -1,0 +1,46 @@
+name: Deploy site
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare static site
+        run: |
+          rm -rf /tmp/site
+          mkdir -p /tmp/site
+          cp static/index.html static/app.js static/styles.css static/data.js static/scan_data.js /tmp/site/
+          # copy data json if present
+          if [ -f data/data.json ]; then mkdir -p /tmp/site/data && cp data/data.json data/last_build.json /tmp/site/data/ 2>/dev/null || true; fi
+          touch /tmp/site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
