@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSE F&O 09:15 Scanner — BUY (Open=Low) / SELL (Open=High)</title>
+  <meta name="description" content="NSE F&O 15-minute 09:15 scanner. BUY: Open=Low with previous 15:15 red candle. SELL: Open=High with previous 15:15 green candle.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e2a23'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-size='28' fill='%23e9c46a' font-family='Arial'%3E09%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .scan-hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:stretch}
+    .scan-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .scan-card{background:#fff;border:1px solid #d9e5df;border-radius:16px;padding:20px}
+    .scan-card.buy{border-top:4px solid #0b7a5c}
+    .scan-card.sell{border-top:4px solid #c04b3a}
+    .scan-count{font-size:42px;line-height:1;font-weight:700;margin:8px 0 4px;color:#0e2a23}
+    .scan-label{font-size:13px;color:#5f746d;text-transform:uppercase;letter-spacing:.04em}
+    .scan-date-big{font-size:28px;font-weight:700;color:#0e2a23;margin:6px 0}
+    .scan-layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+    .scan-date-list{max-height:68vh;overflow:auto}
+    .scan-date-item{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid #e7efeb;cursor:pointer;font-size:14px}
+    .scan-date-item:hover{background:#f5faf7}
+    .scan-date-item.active{background:#eaf6f0;border-left:3px solid #0b7a5c}
+    .scan-date-item .d{color:#183b32;font-weight:500}
+    .scan-date-item .c{color:#5f746d;font-variant-numeric:tabular-nums}
+    .scan-table-wrap{overflow:auto}
+    .scan-table{width:100%;border-collapse:collapse;font-size:14px}
+    .scan-table th,.scan-table td{padding:10px 10px;border-bottom:1px solid #e7efeb;text-align:left;white-space:nowrap}
+    .scan-table th{font-size:12px;color:#5f746d;text-transform:uppercase;letter-spacing:.03em;background:#fbfdfc;position:sticky;top:0}
+    .scan-table td.num{font-variant-numeric:tabular-nums}
+    .pill-buy{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8f5ef;color:#0b7a5c;font-size:12px;font-weight:600}
+    .pill-sell{display:inline-block;padding:2px 8px;border-radius:999px;background:#fdeceb;color:#c04b3a;font-size:12px;font-weight:600}
+    .muted{color:#6a7d76}
+    .scan-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .scan-note{font-size:13px;color:#5f746d;margin-top:10px}
+    @media (max-width: 980px){.scan-hero-grid,.scan-layout{grid-template-columns:1fr}.scan-cards{grid-template-columns:1fr 1fr}.scan-date-list{max-height:260px}}
+    @media (max-width: 640px){.scan-cards{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#" aria-label="Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" role="img">
+            <rect x="1" y="1" width="38" height="38" rx="10" fill="#0e2a23"/>
+            <text x="20" y="24" text-anchor="middle" font-size="14" fill="#e9c46a" font-family="Arial" font-weight="700">15</text>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">NSE F&amp;O 09:15 Scanner</span>
+          <span class="brand-sub">Open = Low (BUY) · Open = High (SELL)</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <div class="live-pill" id="live-pill" title="Data status">
+          <span class="dot" id="status-dot"></span>
+          <span id="live-label">Ready</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap scan-hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> NSE F&amp;O cash · 15-min candles · exact match</div>
+          <h1 id="hero-title">09:15 Candle Scanner</h1>
+          <p class="hero-lede" id="hero-lede">BUY: 09:15 Open=Low (exact), previous day 15:15 RED, previous day 15:00 RED. SELL: 09:15 Open=High (exact), previous day 15:15 GREEN, previous day 15:00 GREEN. No tick tolerance.</p>
+          <div class="hero-meta" id="hero-meta">
+            <span class="meta-chip">Signal candle <strong>09:15–09:30</strong></span>
+            <span class="meta-chip">Previous candle <strong>15:15–15:30 (prev day)</strong></span>
+            <span class="meta-chip">Universe <strong>NSE F&amp;O</strong></span>
+          </div>
+        </div>
+        <aside class="hero-card" aria-label="Selected date summary">
+          <div class="hero-card-top">
+            <span class="tag tag-amber" id="selected-date-badge">Selected date</span>
+          </div>
+          <div class="scan-date-big" id="selected-date-label">—</div>
+          <div class="hero-date-sub" id="selected-date-sub">09:15 signal</div>
+          <div class="hero-card-rule"></div>
+          <div class="scan-cards">
+            <div class="scan-card buy">
+              <div class="scan-label">BUY (Open = Low)</div>
+              <div class="scan-count" id="buy-count">0</div>
+              <div class="muted" id="buy-note">stocks</div>
+            </div>
+            <div class="scan-card sell">
+              <div class="scan-label">SELL (Open = High)</div>
+              <div class="scan-count" id="sell-count">0</div>
+              <div class="muted" id="sell-note">stocks</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="scanner">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Date-wise results</div>
+            <h2 id="results-heading">09:15 signals</h2>
+            <p class="section-sub" id="results-sub">Select a date to see matching BUY and SELL stocks.</p>
+          </div>
+          <div class="section-tools scan-toolbar">
+            <div class="segmented" role="group" aria-label="Signal type">
+              <button type="button" class="seg active" id="tab-buy" data-mode="buy">BUY</button>
+              <button type="button" class="seg" id="tab-sell" data-mode="sell">SELL</button>
+            </div>
+            <input id="date-search" type="search" placeholder="Search date (YYYY-MM-DD)" style="padding:9px 12px;border:1px solid #d6e3dd;border-radius:10px;min-width:220px;background:#fff;color:#183b32">
+          </div>
+        </div>
+
+        <div class="scan-layout">
+          <div class="card">
+            <div class="section-head" style="margin-bottom:8px">
+              <div>
+                <div class="kicker">Dates</div>
+                <h3 style="margin:0;font-size:18px">Trading dates</h3>
+              </div>
+            </div>
+            <div class="scan-date-list" id="date-list" aria-label="Trading dates">
+              <div class="scan-note" style="padding:12px">Loading dates...</div>
+            </div>
+          </div>
+
+          <div class="card table-card">
+            <div class="section-head" style="margin-bottom:8px">
+              <div>
+                <div class="kicker" id="table-kicker">BUY signals</div>
+                <h3 style="margin:0;font-size:18px" id="table-title">—</h3>
+              </div>
+              <div class="scan-note" id="table-count"></div>
+            </div>
+            <div class="scan-table-wrap">
+              <table class="scan-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>9:15 Time</th>
+                    <th>9:15 O</th>
+                    <th>9:15 H</th>
+                    <th>9:15 L</th>
+                    <th>9:15 C</th>
+                    <th>15:00 O</th>
+                    <th>15:00 H</th>
+                    <th>15:00 L</th>
+                    <th>15:00 C</th>
+                    <th>15:15 O</th>
+                    <th>15:15 H</th>
+                    <th>15:15 L</th>
+                    <th>15:15 C</th>
+                    <th>Signal</th>
+                  </tr>
+                </thead>
+                <tbody id="results-body">
+                  <tr><td colspan="15" class="muted" style="padding:18px">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="scan-note" id="scan-footnote">Exact match only (no tick tolerance). Previous candle = 15:15–15:30 of previous trading day.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="wrap">
+        <div class="card" style="padding:18px">
+          <div class="kicker">Rules</div>
+          <p class="muted" style="margin:8px 0 0;line-height:1.7">
+            <strong>BUY:</strong> 09:15 candle Open = Low (exact) AND previous day 15:15 (3:15–3:30 PM) candle is RED (Close &lt; Open) AND previous day 15:00 (3:00–3:15 PM) candle is RED (Close &lt; Open).<br>
+            <strong>SELL:</strong> 09:15 candle Open = High (exact) AND previous day 15:15 (3:15–3:30 PM) candle is GREEN (Close &gt; Open) AND previous day 15:00 (3:00–3:15 PM) candle is GREEN (Close &gt; Open).<br>
+            Cash market NSE F&amp;O stocks only. 15-minute bars. 15:30 auction bar excluded. No look-ahead.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <div>
+          <div class="footer-name">NSE F&amp;O 09:15 Scanner</div>
+          <div class="footer-sub">BUY: Open=Low · SELL: Open=High · 15-min</div>
+        </div>
+      </div>
+      <div class="footer-meta" id="footer-meta">Exact-match scanner</div>
+    </div>
+    <div class="wrap footer-fine">Rules-based scan for information only. Not investment advice. Verify before acting.</div>
+  </footer>
+
+  <script src="scan_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

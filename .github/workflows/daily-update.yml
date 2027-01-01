@@ -1,0 +1,93 @@
+name: Daily DIB update
+
+on:
+  schedule:
+    # 16:15 IST (10:45 UTC) - after NSE bhavcopy publish window
+    - cron: "45 10 * * 1-5"
+    # retries in case NSE publishes late
+    - cron: "45 12 * * 1-5"
+    - cron: "45 14 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run daily catch-up and rebuild
+        env:
+          DIB_DATA_DIR: ${{ github.workspace }}/data
+          DIB_DB_PATH: ${{ github.workspace }}/data/dib.db
+        run: |
+          python - <<'PY'
+          import os, sys, time
+          sys.path.insert(0, '.')
+          import dib_engine as eng
+
+          conn = eng.connect()
+          eng.init_schema(conn)
+          # Try a few times in case bhavcopy is published slightly late
+          last = None
+          for i in range(6):
+              last = eng.catch_up(conn, progress=print)
+              print('attempt', i+1, last)
+              status = (last or {}).get('status')
+              if status == 'waiting_for_bhavcopy' and i < 5:
+                  print('bhavcopy not published yet; sleeping 5 min...')
+                  time.sleep(300)
+                  continue
+              break
+          conn.close()
+          PY
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/data.json data/last_build.json static/data.js data/dib.db || true
+          git diff --staged --quiet || git commit -m "Daily DIB data update [skip ci]"
+          git push || true
+
+      - name: Prepare deploy folder
+        run: |
+          rm -rf /tmp/site
+          mkdir -p /tmp/site/data
+          cp static/index.html /tmp/site/index.html
+          cp static/app.js static/styles.css static/data.js /tmp/site/
+          cp data/data.json data/last_build.json /tmp/site/data/
+          touch /tmp/site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,38 @@
+name: Daily scan data update
+
+on:
+  schedule:
+    - cron: '30 4 * * 1-5'   # 10:00 AM IST approx (UTC+5:30). Adjust as needed.
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build scan_data.js
+        run: |
+          python3 - <<'PY'
+          # This workflow needs 15-min CSV data available in the repo or downloaded here.
+          # Place CSVs under data/stocks_15min_1year_fo/ or update DATA_DIR below.
+          from pathlib import Path
+          import json, os
+          DATA_DIR = os.environ.get('DATA_DIR','data/stocks_15min_1year_fo')
+          if not Path(DATA_DIR).exists():
+              print('No CSV data found at', DATA_DIR, '- skipping rebuild')
+              raise SystemExit(0)
+          # minimal inline builder using the same logic would go here
+          print('TODO: add data source')
+          PY
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add static/scan_data.js || true
+          git diff --cached --quiet || git commit -m "Auto-update scan data"
+          git push
