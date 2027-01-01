@@ -2,10 +2,10 @@ name: Daily 9:30C scan update
 
 on:
   schedule:
-    # 09:35 IST Mon-Fri (04:05 UTC) - after 09:15 candle closes
-    - cron: "5 4 * * 1-5"
-    # retry
-    - cron: "20 4 * * 1-5"
+    # 09:30 IST Mon-Fri (04:00 UTC) - 09:15-09:30 candle close
+    - cron: "0 4 * * 1-5"
+    # retry (data may be delayed)
+    - cron: "10 4 * * 1-5"
   workflow_dispatch:
 
 permissions:
