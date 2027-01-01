@@ -37,6 +37,8 @@ jobs:
         run: pip install yfinance pandas
 
       - name: Run cloud scan
+        env:
+          UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
         run: python cloud_scan.py
 
       - name: Commit updated scan data

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -66,7 +67,7 @@ def to_ist(ts) -> "pd.Timestamp":
     return dt.tz_convert(IST)
 
 
-def fetch_bars(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
+def fetch_bars_yfinance(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
     tickers = [f"{s}.NS" for s in symbols]
     data = yf.download(
         tickers=tickers,
@@ -115,6 +116,83 @@ def fetch_bars(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
         if len(symbols) == 1:
             add_df(symbols[0], data.copy())
     return out
+
+
+def _load_upstox_instrument_map() -> dict[str, str]:
+    import gzip, urllib.request
+    url = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    data = gzip.decompress(urllib.request.urlopen(req, timeout=60).read())
+    rows = json.loads(data)
+    m = {}
+    for r in rows:
+        if r.get("segment") == "NSE_EQ" and r.get("instrument_type") == "EQ":
+            ts = r.get("trading_symbol")
+            ik = r.get("instrument_key")
+            if ts and ik:
+                m[ts] = ik
+    return m
+
+
+def fetch_bars_upstox(symbols: list[str], access_token: str) -> dict[str, dict[str, list[dict]]]:
+    import urllib.request, urllib.parse, time as _time
+    from datetime import datetime, timedelta
+    inst_map = _load_upstox_instrument_map()
+    to_date = datetime.now(IST).strftime("%Y-%m-%d")
+    from_date = (datetime.now(IST) - timedelta(days=10)).strftime("%Y-%m-%d")
+    out: dict[str, dict[str, list[dict]]] = {}
+    for i, sym in enumerate(symbols):
+        ik = inst_map.get(sym)
+        if not ik:
+            continue
+        url = f"https://api.upstox.com/v2/historical-candle/{urllib.parse.quote(ik, safe='')}/15minute/{to_date}/{from_date}"
+        req = urllib.request.Request(url, headers={"Accept": "application/json", "Authorization": f"Bearer {access_token}", "User-Agent": "Mozilla/5.0"})
+        try:
+            resp = json.loads(urllib.request.urlopen(req, timeout=20).read())
+            candles = (resp.get("data") or {}).get("candles") or []
+        except Exception:
+            continue
+        bars_by_date: dict[str, list[dict]] = defaultdict(list)
+        for c in candles:
+            # [timestamp, open, high, low, close, volume, oi]
+            if not c or len(c) < 5:
+                continue
+            ts = c[0]
+            try:
+                dt = datetime.fromisoformat(ts)
+            except Exception:
+                continue
+            dt = dt.astimezone(IST)
+            date = dt.strftime("%Y-%m-%d")
+            hm = dt.strftime("%H:%M")
+            bars_by_date[date].append({
+                "datetime": dt.strftime("%Y-%m-%dT%H:%M:%S+05:30"),
+                "hm": hm,
+                "open": c[1],
+                "high": c[2],
+                "low": c[3],
+                "close": c[4],
+            })
+        if bars_by_date:
+            out[sym] = dict(bars_by_date)
+        if i % 25 == 0:
+            _time.sleep(0.2)
+    return out
+
+
+def fetch_bars(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
+    token = os.environ.get("UPSTOX_ACCESS_TOKEN", "").strip()
+    if token:
+        print("Using Upstox data source")
+        try:
+            out = fetch_bars_upstox(symbols, token)
+            if out:
+                return out
+            print("Upstox returned no data, falling back to yfinance")
+        except Exception as e:
+            print("Upstox fetch failed, falling back to yfinance:", e)
+    print("Using Yahoo Finance data source")
+    return fetch_bars_yfinance(symbols)
 
 
 def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[dict]]]):
