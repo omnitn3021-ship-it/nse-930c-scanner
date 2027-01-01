@@ -51,9 +51,10 @@ def load_master() -> dict[str, str]:
 
 
 def dec(v) -> Decimal:
-    # convert via string; normalize float artifacts
+    # normalize yfinance float artifacts to exchange-like prices (2 decimals, then trim)
     if isinstance(v, float):
-        s = format(v, ".10f").rstrip("0").rstrip(".")
+        v = round(v + 1e-9, 2)
+        s = format(v, ".2f").rstrip("0").rstrip(".")
         if s == "-0":
             s = "0"
         return Decimal(s)
