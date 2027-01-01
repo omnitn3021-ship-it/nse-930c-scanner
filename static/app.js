@@ -112,7 +112,7 @@
   function renderSummary() {
     const d = state.selectedDate;
     $('#selected-date-label').textContent = d ? fmtDate(d) : '—';
-    $('#selected-date-sub').textContent = d ? `1H 3-candle signals · ${d}` : 'No date selected';
+    $('#selected-date-sub').textContent = d ? `09:15 signal · ${d}` : 'No date selected';
     const buy = d ? getBuy(d) : [];
     const sell = d ? getSell(d) : [];
     $('#buy-count').textContent = String(buy.length);
@@ -125,12 +125,12 @@
     const d = state.selectedDate;
     const mode = state.mode;
     const rows = d ? (mode === 'buy' ? getBuy(d) : getSell(d)) : [];
-    $('#table-kicker').textContent = mode === 'buy' ? 'BUY signals (Gap-up: Open > Prev High, Open=Low, Green)' : 'SELL signals (Gap-down: Open < Prev Low, Open=High, Red)';
+    $('#table-kicker').textContent = mode === 'buy' ? 'BUY signals (9:15 O=L, 15:15 RED, 15:00 RED)' : 'SELL signals (9:15 O=H, 15:15 GREEN, 15:00 GREEN)';
     $('#table-title').textContent = d ? fmtDate(d) : '—';
     $('#table-count').textContent = `${rows.length} ${rows.length === 1 ? 'stock' : 'stocks'}`;
-    $('#results-heading').textContent = d ? `1H 3-candle signals for ${fmtDate(d)}` : '1H 3-candle signals';
+    $('#results-heading').textContent = d ? `09:15 signals for ${fmtDate(d)}` : '09:15 signals';
     $('#results-sub').textContent = d
-      ? `Showing ${mode.toUpperCase()} matches for ${d} (last 10 trading sessions, 1H candles, F&O cash OHLC).`
+      ? `Showing ${mode.toUpperCase()} matches for ${d}. Previous candle is 15:15–15:30 of the previous trading day.`
       : 'Select a date to see matching BUY and SELL stocks.';
 
     const body = $('#results-body');
@@ -145,9 +145,6 @@
     }
 
     body.innerHTML = rows.map(r => {
-      const conds = mode === 'buy'
-        ? ['Gap-up O>PrevH','O=L','Green C>O']
-        : ['Gap-down O<PrevL','O=H','Red C<O'];
       const signal = mode === 'buy'
         ? '<span class="pill-buy">BUY</span>'
         : '<span class="pill-sell">SELL</span>';
@@ -155,20 +152,20 @@
       return `
         <tr>
           <td><strong>${esc(r.symbol)}</strong><div class="muted" style="font-size:12px">${esc(r.company_name || '')}</div></td>
-          <td class="num">${esc(time || '')}</td>
+          <td class="num">${esc(time || '09:15')}</td>
           <td class="num">${Number(r.open).toFixed(2)}</td>
           <td class="num">${Number(r.high).toFixed(2)}</td>
           <td class="num">${Number(r.low).toFixed(2)}</td>
           <td class="num">${Number(r.close).toFixed(2)}</td>
-          <td class="num">${Number(r.prev_open).toFixed(2)}</td>
-          <td class="num">${Number(r.prev_high).toFixed(2)}</td>
-          <td class="num">${Number(r.prev_low).toFixed(2)}</td>
-          <td class="num">${Number(r.prev_close).toFixed(2)}</td>
           <td class="num">${Number(r.p2_open ?? 0).toFixed(2)}</td>
           <td class="num">${Number(r.p2_high ?? 0).toFixed(2)}</td>
           <td class="num">${Number(r.p2_low ?? 0).toFixed(2)}</td>
           <td class="num">${Number(r.p2_close ?? 0).toFixed(2)}</td>
-          <td>${signal}<div class="muted" style="font-size:11px;margin-top:4px">${esc(conds.join(' · '))}</div></td>
+          <td class="num">${Number(r.prev_open).toFixed(2)}</td>
+          <td class="num">${Number(r.prev_high).toFixed(2)}</td>
+          <td class="num">${Number(r.prev_low).toFixed(2)}</td>
+          <td class="num">${Number(r.prev_close).toFixed(2)}</td>
+          <td>${signal}</td>
         </tr>`;
     }).join('');
   }

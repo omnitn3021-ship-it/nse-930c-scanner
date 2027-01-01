@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NSE F&O Gap 1H Scanner — BUY / SELL</title>
-  <meta name="description" content="NSE F&O 1-hour 3-candle gap scanner. Last 10 trading sessions. 1-hour candles. BUY: bullish gap-up. SELL: bearish gap-down.">
+  <title>NSE F&O 09:15 Scanner — BUY (Open=Low) / SELL (Open=High)</title>
+  <meta name="description" content="NSE F&O 15-minute 09:15 scanner. BUY: Open=Low with previous 15:15 red candle. SELL: Open=High with previous 15:15 green candle.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e2a23'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-size='28' fill='%23e9c46a' font-family='Arial'%3E09%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <style>
@@ -48,7 +48,7 @@
           </svg>
         </span>
         <span class="brand-copy">
-          <span class="brand-name">NSE F&amp;O Gap 1H Scanner</span>
+          <span class="brand-name">NSE F&amp;O 09:15 Scanner</span>
           <span class="brand-sub">Open = Low (BUY) · Open = High (SELL)</span>
         </span>
       </a>
@@ -65,12 +65,12 @@
     <section class="hero">
       <div class="wrap scan-hero-grid">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-dot"></span> NSE F&amp;O cash · 1H candles · last 10 sessions · exact match</div>
-          <h1 id="hero-title">Gap 1H Scanner (Last 10 Sessions)</h1>
-          <p class="hero-lede" id="hero-lede">BUY: Gap-up (Open &gt; Previous High), Open = Low, GREEN (Close &gt; Open). SELL: Gap-down (Open &lt; Previous Low), Open = High, RED (Close &lt; Open). 1H, last 10 trading sessions, 200+ F&O stocks.</p>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> NSE F&amp;O cash · 15-min candles · exact match</div>
+          <h1 id="hero-title">09:15 Candle Scanner</h1>
+          <p class="hero-lede" id="hero-lede">BUY: 09:15 Open=Low (exact), previous day 15:15 RED, previous day 15:00 RED. SELL: 09:15 Open=High (exact), previous day 15:15 GREEN, previous day 15:00 GREEN. No tick tolerance.</p>
           <div class="hero-meta" id="hero-meta">
-            <span class="meta-chip">Timeframe <strong>1 Hour</strong></span>
-            <span class="meta-chip">Window <strong>Last 10 trading sessions</strong></span>
+            <span class="meta-chip">Signal candle <strong>09:15–09:30</strong></span>
+            <span class="meta-chip">Previous candle <strong>15:15–15:30 (prev day)</strong></span>
             <span class="meta-chip">Universe <strong>NSE F&amp;O</strong></span>
           </div>
         </div>
@@ -79,7 +79,7 @@
             <span class="tag tag-amber" id="selected-date-badge">Selected date</span>
           </div>
           <div class="scan-date-big" id="selected-date-label">—</div>
-          <div class="hero-date-sub" id="selected-date-sub">1H 3-candle signal</div>
+          <div class="hero-date-sub" id="selected-date-sub">09:15 signal</div>
           <div class="hero-card-rule"></div>
           <div class="scan-cards">
             <div class="scan-card buy">
@@ -102,7 +102,7 @@
         <div class="section-head">
           <div>
             <div class="kicker">Date-wise results</div>
-            <h2 id="results-heading">1H 3-candle signals</h2>
+            <h2 id="results-heading">09:15 signals</h2>
             <p class="section-sub" id="results-sub">Select a date to see matching BUY and SELL stocks.</p>
           </div>
           <div class="section-tools scan-toolbar">
@@ -140,20 +140,20 @@
                 <thead>
                   <tr>
                     <th>Symbol</th>
-                    <th>C1 Time (Latest)</th>
-                    <th>C1 O</th>
-                    <th>C1 H</th>
-                    <th>C1 L</th>
-                    <th>C1 C</th>
-                    <th>C2 O</th>
-                    <th>C2 H</th>
-                    <th>C2 L</th>
-                    <th>C2 C</th>
-                    <th>C3 O</th>
-                    <th>C3 H</th>
-                    <th>C3 L</th>
-                    <th>C3 C</th>
-                    <th>Signal / Conditions</th>
+                    <th>9:15 Time</th>
+                    <th>9:15 O</th>
+                    <th>9:15 H</th>
+                    <th>9:15 L</th>
+                    <th>9:15 C</th>
+                    <th>15:00 O</th>
+                    <th>15:00 H</th>
+                    <th>15:00 L</th>
+                    <th>15:00 C</th>
+                    <th>15:15 O</th>
+                    <th>15:15 H</th>
+                    <th>15:15 L</th>
+                    <th>15:15 C</th>
+                    <th>Signal</th>
                   </tr>
                 </thead>
                 <tbody id="results-body">
@@ -161,7 +161,7 @@
                 </tbody>
               </table>
             </div>
-            <div class="scan-note" id="scan-footnote">Last 10 trading sessions · 1-hour cash/equity candles · NSE F&O stocks only · exact comparisons · no look-ahead.</div>
+            <div class="scan-note" id="scan-footnote">Exact match only (no tick tolerance). Previous candle = 15:15–15:30 of previous trading day.</div>
           </div>
         </div>
       </div>
@@ -172,9 +172,9 @@
         <div class="card" style="padding:18px">
           <div class="kicker">Rules</div>
           <p class="muted" style="margin:8px 0 0;line-height:1.7">
-            <strong>BUY:</strong> Gap-up (Current Open &gt; Previous High) · Open = Low · GREEN (Close &gt; Open).<br>
-            <strong>SELL:</strong> Gap-down (Current Open &lt; Previous Low) · Open = High · RED (Close &lt; Open).<br>
-            Last 10 trading sessions only. 1-hour cash/equity OHLC. NSE F&amp;O stocks only. Exact comparisons. No look-ahead. No fake/estimated matches.
+            <strong>BUY:</strong> 09:15 candle Open = Low (exact) AND previous day 15:15 (3:15–3:30 PM) candle is RED (Close &lt; Open) AND previous day 15:00 (3:00–3:15 PM) candle is RED (Close &lt; Open).<br>
+            <strong>SELL:</strong> 09:15 candle Open = High (exact) AND previous day 15:15 (3:15–3:30 PM) candle is GREEN (Close &gt; Open) AND previous day 15:00 (3:00–3:15 PM) candle is GREEN (Close &gt; Open).<br>
+            Cash market NSE F&amp;O stocks only. 15-minute bars. 15:30 auction bar excluded. No look-ahead.
           </p>
         </div>
       </div>
@@ -185,11 +185,11 @@
     <div class="wrap footer-inner">
       <div class="footer-brand">
         <div>
-          <div class="footer-name">NSE F&amp;O Gap 1H Scanner</div>
-          <div class="footer-sub">BUY: Gap-up · SELL: Gap-down · 1H · Last 10 sessions</div>
+          <div class="footer-name">NSE F&amp;O 09:15 Scanner</div>
+          <div class="footer-sub">BUY: Open=Low · SELL: Open=High · 15-min</div>
         </div>
       </div>
-      <div class="footer-meta" id="footer-meta">1H 3-candle gap scanner</div>
+      <div class="footer-meta" id="footer-meta">Exact-match scanner</div>
     </div>
     <div class="wrap footer-fine">Rules-based scan for information only. Not investment advice. Verify before acting.</div>
   </footer>

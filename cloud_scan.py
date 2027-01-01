@@ -12,7 +12,6 @@ import json
 import os
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
-from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -73,8 +72,8 @@ def fetch_bars_yfinance(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
     tickers = [f"{s}.NS" for s in symbols]
     data = yf.download(
         tickers=tickers,
-        period="20d",
-        interval="60m",
+        period="10d",
+        interval="15m",
         group_by="ticker",
         auto_adjust=False,
         actions=False,
@@ -105,9 +104,6 @@ def fetch_bars_yfinance(symbols: list[str]) -> dict[str, dict[str, list[dict]]]:
                 "low": row["Low"],
                 "close": row["Close"],
             })
-        # sort bars within each day by time
-        for d in bars_by_date:
-            bars_by_date[d].sort(key=lambda x: x["hm"])
         if bars_by_date:
             out[sym] = dict(bars_by_date)
 
@@ -150,7 +146,7 @@ def fetch_bars_upstox(symbols: list[str], access_token: str) -> dict[str, dict[s
         ik = inst_map.get(sym)
         if not ik:
             continue
-        url = f"https://api.upstox.com/v2/historical-candle/{urllib.parse.quote(ik, safe='')}/60minute/{to_date}/{from_date}"
+        url = f"https://api.upstox.com/v2/historical-candle/{urllib.parse.quote(ik, safe='')}/15minute/{to_date}/{from_date}"
         req = urllib.request.Request(url, headers={"Accept": "application/json", "Authorization": f"Bearer {access_token}", "User-Agent": "Mozilla/5.0"})
         try:
             resp = json.loads(urllib.request.urlopen(req, timeout=20).read())
@@ -178,8 +174,6 @@ def fetch_bars_upstox(symbols: list[str], access_token: str) -> dict[str, dict[s
                 "low": c[3],
                 "close": c[4],
             })
-        for d in bars_by_date:
-            bars_by_date[d].sort(key=lambda x: x["hm"])
         if bars_by_date:
             out[sym] = dict(bars_by_date)
         if i % 25 == 0:
@@ -206,57 +200,60 @@ def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[d
     buy_by_date: dict[str, list[dict]] = defaultdict(list)
     sell_by_date: dict[str, list[dict]] = defaultdict(list)
 
-    all_dates = set()
     for sym, bars in sym_bars.items():
-        all_dates.update(bars.keys())
-    sessions = sorted(all_dates)
-    last10 = set(sessions[-10:]) if len(sessions) > 10 else set(sessions)
-
-    for sym, bars in sym_bars.items():
-        seq = []
-        for d in sorted(bars.keys()):
-            for b in bars[d]:
-                bb = dict(b); bb["date"] = d; seq.append(bb)
-        if len(seq) < 2:
+        good_days = sorted(bars.keys())
+        if len(good_days) < 2:
             continue
-        for i in range(1, len(seq)):
-            prev = seq[i-1]
-            cur = seq[i]
-            d = cur["date"]
-            if d not in last10:
+        for i in range(1, len(good_days)):
+            d = good_days[i]
+            pd_ = good_days[i - 1]
+            c_bars = [r for r in bars[d] if r["hm"] == "09:15"]
+            p_bars = [r for r in bars[pd_] if r["hm"] == "15:15"]
+            p2_bars = [r for r in bars[pd_] if r["hm"] == "15:00"]
+            if not c_bars or not p_bars or not p2_bars:
                 continue
+            c, p, p2 = c_bars[0], p_bars[0], p2_bars[0]
             try:
-                o,h,l,c_ = dec(cur["open"]), dec(cur["high"]), dec(cur["low"]), dec(cur["close"])
-                po,ph,pl,pc = dec(prev["open"]), dec(prev["high"]), dec(prev["low"]), dec(prev["close"])
-            except Exception:
+                co, ch, cl, cc = dec(c["open"]), dec(c["high"]), dec(c["low"]), dec(c["close"])
+                po, ph, pl, pc = dec(p["open"]), dec(p["high"]), dec(p["low"]), dec(p["close"])
+                p2o, p2h, p2l, p2c = dec(p2["open"]), dec(p2["high"]), dec(p2["low"]), dec(p2["close"])
+            except (InvalidOperation, Exception):
                 continue
 
-            # BUY: gap-up (Open > Previous High), Open == Low, GREEN (Close > Open)
-            buy = (o > ph) and (o == l) and (c_ > o)
+            buy = (co == cl) and (pc < po) and (p2c < p2o)
             if buy:
                 buy_by_date[d].append({
-                    "symbol": sym, "company_name": master.get(sym, sym), "trade_date": d,
-                    "candle_ts": cur["datetime"], "open": float(o), "high": float(h), "low": float(l), "close": float(c_),
+                    "symbol": sym,
+                    "company_name": master.get(sym, sym),
+                    "trade_date": d,
+                    "candle_ts": c["datetime"],
+                    "open": float(co), "high": float(ch), "low": float(cl), "close": float(cc),
                     "prev_open": float(po), "prev_high": float(ph), "prev_low": float(pl), "prev_close": float(pc),
-                    "p2_open": float(po), "p2_high": float(ph), "p2_low": float(pl), "p2_close": float(pc),
-                    "open_equals_low": o == l, "green": c_ > o, "gap_up": o > ph,
+                    "prev_red": pc < po,
+                    "open_equals_low": co == cl,
+                    "p2_open": float(p2o), "p2_high": float(p2h), "p2_low": float(p2l), "p2_close": float(p2c),
+                    "p2_red": p2c < p2o,
                 })
 
-            # SELL: gap-down (Open < Previous Low), Open == High, RED (Close < Open)
-            sell = (o < pl) and (o == h) and (c_ < o)
+            sell = (co == ch) and (pc > po) and (p2c > p2o)
             if sell:
                 sell_by_date[d].append({
-                    "symbol": sym, "company_name": master.get(sym, sym), "trade_date": d,
-                    "candle_ts": cur["datetime"], "open": float(o), "high": float(h), "low": float(l), "close": float(c_),
+                    "symbol": sym,
+                    "company_name": master.get(sym, sym),
+                    "trade_date": d,
+                    "candle_ts": c["datetime"],
+                    "open": float(co), "high": float(ch), "low": float(cl), "close": float(cc),
                     "prev_open": float(po), "prev_high": float(ph), "prev_low": float(pl), "prev_close": float(pc),
-                    "p2_open": float(po), "p2_high": float(ph), "p2_low": float(pl), "p2_close": float(pc),
-                    "open_equals_high": o == h, "red": c_ < o, "gap_down": o < pl,
+                    "prev_green": pc > po,
+                    "open_equals_high": co == ch,
+                    "p2_open": float(p2o), "p2_high": float(p2h), "p2_low": float(p2l), "p2_close": float(p2c),
+                    "p2_green": p2c > p2o,
                 })
 
     for d in buy_by_date:
-        buy_by_date[d].sort(key=lambda x: (x["candle_ts"], x["symbol"]))
+        buy_by_date[d].sort(key=lambda x: x["symbol"])
     for d in sell_by_date:
-        sell_by_date[d].sort(key=lambda x: (x["candle_ts"], x["symbol"]))
+        sell_by_date[d].sort(key=lambda x: x["symbol"])
     return dict(buy_by_date), dict(sell_by_date)
 
 
@@ -286,19 +283,21 @@ def main():
     buy, sell = compute_signals(master, sym_bars)
     print(f"new_buy_dates={len(buy)} new_sell_dates={len(sell)}")
 
-    # keep only this scan window (last 10 trading sessions)
-    all_dates_set = set()
-    for sym, bars in sym_bars.items():
-        all_dates_set.update(bars.keys())
-    sessions = sorted(all_dates_set)
-    last10 = sessions[-10:] if len(sessions) > 10 else sessions
-    merged = {"buy": buy, "sell": sell, "sessions": last10, "generated_at": datetime.now(IST).isoformat()}
+    existing = load_existing()
+    ex_buy = existing.get("buy") or {}
+    ex_sell = existing.get("sell") or {}
+
+    # merge: upsert dates we computed (recent window); keep all historical
+    ex_buy.update(buy)
+    ex_sell.update(sell)
+
+    merged = {"buy": ex_buy, "sell": ex_sell}
     OUT.write_text("window.__SCAN_DATA__ = " + json.dumps(merged, separators=(",", ":")) + ";")
     print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
-    all_dates = sorted(set(buy.keys()) | set(sell.keys()))
+    # show latest date touched
+    all_dates = sorted(set(ex_buy.keys()) | set(ex_sell.keys()))
     if all_dates:
         print(f"latest_date={all_dates[-1]}")
-    print(f"total_buy={sum(len(v) for v in buy.values())} total_sell={sum(len(v) for v in sell.values())} sessions={last10}")
 
 
 if __name__ == "__main__":
