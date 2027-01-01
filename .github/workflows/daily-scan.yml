@@ -1,0 +1,68 @@
+name: Daily 9:30C scan update
+
+on:
+  schedule:
+    # 09:35 IST Mon-Fri (04:05 UTC) - after 09:15 candle closes
+    - cron: "5 4 * * 1-5"
+    # retry
+    - cron: "20 4 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance pandas
+
+      - name: Run cloud scan
+        run: python cloud_scan.py
+
+      - name: Commit updated scan data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add static/scan_data.js || true
+          git diff --staged --quiet || git commit -m "Daily 9:30C scan update"
+          git push || true
+
+      - name: Prepare static site
+        run: |
+          rm -rf /tmp/site
+          mkdir -p /tmp/site
+          cp static/index.html static/app.js static/styles.css static/data.js static/scan_data.js /tmp/site/
+          if [ -f data/data.json ]; then mkdir -p /tmp/site/data && cp data/data.json data/last_build.json /tmp/site/data/ 2>/dev/null || true; fi
+          touch /tmp/site/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
