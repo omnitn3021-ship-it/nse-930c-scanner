@@ -1105,10 +1105,8 @@ def scan_buy_sell(data_dir: str = "/Users/om/stocks_15min_1year_fo") -> dict:
             p2c = Decimal(str(p2["close"]))
 
             # ---- BUY condition ----
-            # 09:15 candle Open = Low (exact)
-            # Previous day 15:15 candle is RED (Close < Open)
-            # Previous day 15:00 candle is RED (Close < Open)
-            buy = (co == cl) and (pc < po) and (p2c < p2o)
+            # 1st (09:15) 15-min candle is GREEN and Open == Low (exact)
+            buy = (co == cl) and (cc > co)
             if buy:
                 buy_by_date[d].append(
                     {
@@ -1135,10 +1133,8 @@ def scan_buy_sell(data_dir: str = "/Users/om/stocks_15min_1year_fo") -> dict:
                 )
 
             # ---- SELL condition ----
-            # 09:15 candle Open = High (exact)
-            # Previous day 15:15 candle is GREEN (Close > Open)
-            # Previous day 15:00 candle is GREEN (Close > Open)
-            sell = (co == ch) and (pc > po) and (p2c > p2o)
+            # 1st (09:15) 15-min candle is RED and Open == High (exact)
+            sell = (co == ch) and (cc < co)
             if sell:
                 sell_by_date[d].append(
                     {

@@ -220,7 +220,8 @@ def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[d
             except (InvalidOperation, Exception):
                 continue
 
-            buy = (co == cl) and (pc < po) and (p2c < p2o)
+            # BUY: 1st (09:15) 15-min candle is GREEN and Open == Low (exact)
+            buy = (co == cl) and (cc > co)
             if buy:
                 buy_by_date[d].append({
                     "symbol": sym,
@@ -235,7 +236,8 @@ def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[d
                     "p2_red": p2c < p2o,
                 })
 
-            sell = (co == ch) and (pc > po) and (p2c > p2o)
+            # SELL: 1st (09:15) 15-min candle is RED and Open == High (exact)
+            sell = (co == ch) and (cc < co)
             if sell:
                 sell_by_date[d].append({
                     "symbol": sym,
