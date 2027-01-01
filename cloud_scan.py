@@ -206,7 +206,6 @@ def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[d
     buy_by_date: dict[str, list[dict]] = defaultdict(list)
     sell_by_date: dict[str, list[dict]] = defaultdict(list)
 
-    # Determine last 10 trading sessions globally
     all_dates = set()
     for sym, bars in sym_bars.items():
         all_dates.update(bars.keys())
@@ -214,76 +213,44 @@ def compute_signals(master: dict[str, str], sym_bars: dict[str, dict[str, list[d
     last10 = set(sessions[-10:]) if len(sessions) > 10 else set(sessions)
 
     for sym, bars in sym_bars.items():
-        # build chronological list of 1h candles across days
         seq = []
         for d in sorted(bars.keys()):
             for b in bars[d]:
-                bb = dict(b)
-                bb["date"] = d
-                seq.append(bb)
-        if len(seq) < 3:
+                bb = dict(b); bb["date"] = d; seq.append(bb)
+        if len(seq) < 2:
             continue
-
-        for i in range(2, len(seq)):
-            c3 = seq[i-2]  # oldest
-            c2 = seq[i-1]  # middle
-            c1 = seq[i]    # latest
-            d = c1["date"]
+        for i in range(1, len(seq)):
+            prev = seq[i-1]
+            cur = seq[i]
+            d = cur["date"]
             if d not in last10:
                 continue
             try:
-                o1,h1,l1,c_1 = dec(c1["open"]), dec(c1["high"]), dec(c1["low"]), dec(c1["close"])
-                o2,h2,l2,c_2 = dec(c2["open"]), dec(c2["high"]), dec(c2["low"]), dec(c2["close"])
-                o3,h3,l3,c_3 = dec(c3["open"]), dec(c3["high"]), dec(c3["low"]), dec(c3["close"])
+                o,h,l,c_ = dec(cur["open"]), dec(cur["high"]), dec(cur["low"]), dec(cur["close"])
+                po,ph,pl,pc = dec(prev["open"]), dec(prev["high"]), dec(prev["low"]), dec(prev["close"])
             except Exception:
                 continue
 
-            # BUY - Bullish gap-up (all must pass)
-            buy = (
-                c_1 > o1 and            # 1. Candle 1 GREEN
-                o1 == l1 and            # 2. Candle 1 Open == Low
-                o1 > h3 and             # 3. Candle 1 Open > Candle 3 High (gap up)
-                c_2 < o2 and            # 4. Candle 2 RED
-                c_3 < l2                # 5. Candle 3 Close < Candle 2 Low
-            )
+            # BUY: gap-up (Open > Previous High), Open == Low, GREEN (Close > Open)
+            buy = (o > ph) and (o == l) and (c_ > o)
             if buy:
                 buy_by_date[d].append({
-                    "symbol": sym,
-                    "company_name": master.get(sym, sym),
-                    "trade_date": d,
-                    "candle_ts": c1["datetime"],
-                    "open": float(o1), "high": float(h1), "low": float(l1), "close": float(c_1),
-                    "prev_open": float(o2), "prev_high": float(h2), "prev_low": float(l2), "prev_close": float(c_2),
-                    "p2_open": float(o3), "p2_high": float(h3), "p2_low": float(l3), "p2_close": float(c_3),
-                    "open_equals_low": o1 == l1,
-                    "candle1_green": c_1 > o1,
-                    "candle2_red": c_2 < o2,
-                    "gap_up_above_c3_high": o1 > h3,
-                    "c3_close_below_c2_low": c_3 < l2,
+                    "symbol": sym, "company_name": master.get(sym, sym), "trade_date": d,
+                    "candle_ts": cur["datetime"], "open": float(o), "high": float(h), "low": float(l), "close": float(c_),
+                    "prev_open": float(po), "prev_high": float(ph), "prev_low": float(pl), "prev_close": float(pc),
+                    "p2_open": float(po), "p2_high": float(ph), "p2_low": float(pl), "p2_close": float(pc),
+                    "open_equals_low": o == l, "green": c_ > o, "gap_up": o > ph,
                 })
 
-            # SELL - Bearish gap-down (all must pass)
-            sell = (
-                c_1 < o1 and            # 1. Candle 1 RED
-                o1 == h1 and            # 2. Candle 1 Open == High
-                o1 < l3 and             # 3. Candle 1 Open < Candle 3 Low (gap down)
-                c_2 > o2 and            # 4. Candle 2 GREEN
-                c_3 > h2                # 5. Candle 3 Close > Candle 2 High
-            )
+            # SELL: gap-down (Open < Previous Low), Open == High, RED (Close < Open)
+            sell = (o < pl) and (o == h) and (c_ < o)
             if sell:
                 sell_by_date[d].append({
-                    "symbol": sym,
-                    "company_name": master.get(sym, sym),
-                    "trade_date": d,
-                    "candle_ts": c1["datetime"],
-                    "open": float(o1), "high": float(h1), "low": float(l1), "close": float(c_1),
-                    "prev_open": float(o2), "prev_high": float(h2), "prev_low": float(l2), "prev_close": float(c_2),
-                    "p2_open": float(o3), "p2_high": float(h3), "p2_low": float(l3), "p2_close": float(c_3),
-                    "open_equals_high": o1 == h1,
-                    "candle1_red": c_1 < o1,
-                    "candle2_green": c_2 > o2,
-                    "gap_down_below_c3_low": o1 < l3,
-                    "c3_close_above_c2_high": c_3 > h2,
+                    "symbol": sym, "company_name": master.get(sym, sym), "trade_date": d,
+                    "candle_ts": cur["datetime"], "open": float(o), "high": float(h), "low": float(l), "close": float(c_),
+                    "prev_open": float(po), "prev_high": float(ph), "prev_low": float(pl), "prev_close": float(pc),
+                    "p2_open": float(po), "p2_high": float(ph), "p2_low": float(pl), "p2_close": float(pc),
+                    "open_equals_high": o == h, "red": c_ < o, "gap_down": o < pl,
                 })
 
     for d in buy_by_date:

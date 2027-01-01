@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NSE F&O 3-Candle Gap Scanner (1H) — BUY / SELL</title>
+  <title>NSE F&O Gap 1H Scanner — BUY / SELL</title>
   <meta name="description" content="NSE F&O 1-hour 3-candle gap scanner. Last 10 trading sessions. 1-hour candles. BUY: bullish gap-up. SELL: bearish gap-down.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e2a23'/%3E%3Ctext x='32' y='38' text-anchor='middle' font-size='28' fill='%23e9c46a' font-family='Arial'%3E09%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
@@ -48,7 +48,7 @@
           </svg>
         </span>
         <span class="brand-copy">
-          <span class="brand-name">NSE F&amp;O 3-Candle Gap Scanner (1H)</span>
+          <span class="brand-name">NSE F&amp;O Gap 1H Scanner</span>
           <span class="brand-sub">Open = Low (BUY) · Open = High (SELL)</span>
         </span>
       </a>
@@ -66,8 +66,8 @@
       <div class="wrap scan-hero-grid">
         <div class="hero-copy">
           <div class="eyebrow"><span class="eyebrow-dot"></span> NSE F&amp;O cash · 1H candles · last 10 sessions · exact match</div>
-          <h1 id="hero-title">3-Candle Gap Scanner (1H)</h1>
-          <p class="hero-lede" id="hero-lede">BUY: C1 green, Open=Low, gap-up above C3 High, C2 red, C3 close below C2 Low. SELL: C1 red, Open=High, gap-down below C3 Low, C2 green, C3 close above C2 High. Last 10 trading sessions.</p>
+          <h1 id="hero-title">Gap 1H Scanner (Last 10 Sessions)</h1>
+          <p class="hero-lede" id="hero-lede">BUY: Gap-up (Open &gt; Previous High), Open = Low, GREEN (Close &gt; Open). SELL: Gap-down (Open &lt; Previous Low), Open = High, RED (Close &lt; Open). 1H, last 10 trading sessions, 200+ F&O stocks.</p>
           <div class="hero-meta" id="hero-meta">
             <span class="meta-chip">Timeframe <strong>1 Hour</strong></span>
             <span class="meta-chip">Window <strong>Last 10 trading sessions</strong></span>
@@ -172,9 +172,9 @@
         <div class="card" style="padding:18px">
           <div class="kicker">Rules</div>
           <p class="muted" style="margin:8px 0 0;line-height:1.7">
-            <strong>BUY (Bullish gap-up, 3 consecutive 1H candles C3→C2→C1):</strong> C1 GREEN (Close &gt; Open) · C1 Open = Low · C1 Open &gt; C3 High · C2 RED (Close &lt; Open) · C3 Close &lt; C2 Low.<br>
-            <strong>SELL (Bearish gap-down, 3 consecutive 1H candles C3→C2→C1):</strong> C1 RED (Close &lt; Open) · C1 Open = High · C1 Open &lt; C3 Low · C2 GREEN (Close &gt; Open) · C3 Close &gt; C2 High.<br>
-            Last 10 trading sessions only. Cash/equity OHLC. NSE F&amp;O stocks only. Exact comparisons. No look-ahead. No fake/estimated matches.
+            <strong>BUY:</strong> Gap-up (Current Open &gt; Previous High) · Open = Low · GREEN (Close &gt; Open).<br>
+            <strong>SELL:</strong> Gap-down (Current Open &lt; Previous Low) · Open = High · RED (Close &lt; Open).<br>
+            Last 10 trading sessions only. 1-hour cash/equity OHLC. NSE F&amp;O stocks only. Exact comparisons. No look-ahead. No fake/estimated matches.
           </p>
         </div>
       </div>
@@ -185,7 +185,7 @@
     <div class="wrap footer-inner">
       <div class="footer-brand">
         <div>
-          <div class="footer-name">NSE F&amp;O 3-Candle Gap Scanner (1H)</div>
+          <div class="footer-name">NSE F&amp;O Gap 1H Scanner</div>
           <div class="footer-sub">BUY: Gap-up · SELL: Gap-down · 1H · Last 10 sessions</div>
         </div>
       </div>

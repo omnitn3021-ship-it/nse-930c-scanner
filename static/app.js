@@ -125,7 +125,7 @@
     const d = state.selectedDate;
     const mode = state.mode;
     const rows = d ? (mode === 'buy' ? getBuy(d) : getSell(d)) : [];
-    $('#table-kicker').textContent = mode === 'buy' ? 'BUY signals (Gap-up: C1 green O=L, C1 O > C3 H, C2 red, C3 close < C2 low)' : 'SELL signals (Gap-down: C1 red O=H, C1 O < C3 L, C2 green, C3 close > C2 high)';
+    $('#table-kicker').textContent = mode === 'buy' ? 'BUY signals (Gap-up: Open > Prev High, Open=Low, Green)' : 'SELL signals (Gap-down: Open < Prev Low, Open=High, Red)';
     $('#table-title').textContent = d ? fmtDate(d) : '—';
     $('#table-count').textContent = `${rows.length} ${rows.length === 1 ? 'stock' : 'stocks'}`;
     $('#results-heading').textContent = d ? `1H 3-candle signals for ${fmtDate(d)}` : '1H 3-candle signals';
@@ -146,8 +146,8 @@
 
     body.innerHTML = rows.map(r => {
       const conds = mode === 'buy'
-        ? ['C1 green','C1 O=L','C1 O>C3 H','C2 red','C3 C<C2 L']
-        : ['C1 red','C1 O=H','C1 O<C3 L','C2 green','C3 C>C2 H'];
+        ? ['Gap-up O>PrevH','O=L','Green C>O']
+        : ['Gap-down O<PrevL','O=H','Red C<O'];
       const signal = mode === 'buy'
         ? '<span class="pill-buy">BUY</span>'
         : '<span class="pill-sell">SELL</span>';
